@@ -10,6 +10,8 @@
 #
 #   make help        # list targets
 #   make build       # colcon build the ROS 2 workspace
+#   make map         # build the feature map of the world (once, and after
+#                    # changing the world's orthophoto)
 #   make sim         # launch Gazebo + PX4 SITL + uXRCE-DDS agent
 #   make run         # bring up the full ROS 2 stack
 #   make mission     # fly the demo mission (SCENARIO=<file> for another)
@@ -53,9 +55,17 @@ help: ## Show this help
 		| awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 # --- Build ----------------------------------------------------------------
-.PHONY: build
+.PHONY: build map
 build: ## colcon build the ROS 2 workspace
 	cd $(WS) && colcon build --symlink-install
+
+# The feature map the visual matcher locates camera frames in, built offline
+# from the orthophoto the world is paved with (drone_sim/models/<world>_ortho).
+# Launch files look for it at maps/<world>.fmap.
+WORLD ?= fields
+map: ## Build the feature map of the world (WORLD=<name>; default: fields)
+	cd $(WS) && cargo run --release --locked --package map_builder -- build \
+		src/drone_sim/models/$(WORLD)_ortho/georef.json $(abspath maps/$(WORLD).fmap)
 
 # --- Run ------------------------------------------------------------------
 # Targets that run our own packages must also source the workspace overlay,
@@ -120,16 +130,20 @@ stop: ## Stop a running sim/run/mission
 
 # --- Quality --------------------------------------------------------------
 .PHONY: test fmt lint
+# The cargo steps run before the workspace overlay is sourced: r2r rebuilds
+# its message bindings whenever AMENT_PREFIX_PATH changes, and this way it
+# sees the same one as in `make build`.
 test: ## Run Rust + Python + ROS 2 tests
+	cd $(WS) && cargo test --locked
 	$(ROS_ENV) cd $(WS) && colcon test && colcon test-result --verbose
 
 fmt: ## Format Rust (cargo fmt) and Python (ruff format)
-	cd $(WS) && cargo fmt --all 2>/dev/null; ruff format .
+	cd $(WS) && cargo fmt --all && ruff format . ../tools
 
 lint: ## Lint Rust (clippy) and Python (ruff)
-	cd $(WS) && cargo clippy --all-targets 2>/dev/null; ruff check .
+	cd $(WS) && cargo clippy --locked --all-targets -- -D warnings && ruff check . ../tools
 
 # --- Housekeeping ---------------------------------------------------------
 .PHONY: clean
 clean: ## Remove ROS 2 / cargo build artifacts
-	cd $(WS) && rm -rf build install log && cargo clean 2>/dev/null || true
+	cd $(WS) && rm -rf build install log && cargo clean

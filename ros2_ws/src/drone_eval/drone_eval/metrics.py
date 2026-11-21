@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 
 from drone_eval.flight_log import Sample
+from drone_eval.visual_log import VisualSample, heading_difference_deg
 
 # Samples used to line the two frames up: the vehicle is standing still on
 # the ground with GNSS healthy, so estimate and truth describe the same spot.
@@ -122,3 +123,79 @@ def first_flight_time(samples: list[Sample], condition) -> float | None:
         if not math.isnan(sample.flight_time_s) and condition(sample):
             return sample.flight_time_s
     return None
+
+
+@dataclass(frozen=True)
+class VisualErrors:
+    """How the visual matcher did over a set of camera frames."""
+
+    frames: int
+    located: int
+    availability: float  # located / frames
+    rmse_m: float
+    median_m: float
+    p95_m: float
+    max_m: float
+    heading_rmse_deg: float
+    # Share of fixes whose error is within twice the accuracy claimed for them.
+    within_2_sigma: float
+
+
+def visual_error(sample: VisualSample) -> float:
+    """Horizontal distance of a fix from where the frame was really taken."""
+    return math.hypot(sample.vis_e - sample.truth_e, sample.vis_n - sample.truth_n)
+
+
+def percentile(sorted_values: list[float], fraction: float) -> float:
+    """Linear-interpolated percentile of an ascending list."""
+    position = fraction * (len(sorted_values) - 1)
+    low = int(position)
+    high = min(low + 1, len(sorted_values) - 1)
+    weight = position - low
+    return sorted_values[low] * (1.0 - weight) + sorted_values[high] * weight
+
+
+def summarise_visual(samples: list[VisualSample]) -> VisualErrors | None:
+    """Availability and accuracy over `samples`; None if there are none."""
+    if not samples:
+        return None
+    fixes = [s for s in samples if s.located]
+    errors = sorted(visual_error(s) for s in fixes)
+    headings = [
+        heading_difference_deg(s.vis_heading_deg, s.truth_heading_deg) for s in fixes
+    ]
+    nan = math.nan
+    return VisualErrors(
+        frames=len(samples),
+        located=len(fixes),
+        availability=len(fixes) / len(samples),
+        rmse_m=math.sqrt(sum(e * e for e in errors) / len(errors)) if errors else nan,
+        median_m=percentile(errors, 0.5) if errors else nan,
+        p95_m=percentile(errors, 0.95) if errors else nan,
+        max_m=errors[-1] if errors else nan,
+        heading_rmse_deg=math.sqrt(sum(h * h for h in headings) / len(headings))
+        if headings
+        else nan,
+        within_2_sigma=sum(visual_error(s) <= 2.0 * s.vis_sigma for s in fixes)
+        / len(fixes)
+        if fixes
+        else nan,
+    )
+
+
+def visual_phases(
+    samples: list[VisualSample], cruise_height_m: float
+) -> dict[str, VisualErrors | None]:
+    """The matcher's record in flight, and in the part flown at height.
+
+    Close to the ground a frame shows too little of it to be located, so the
+    whole flight includes frames that never could be; `cruise` counts the
+    frames taken from `cruise_height_m` or above.
+    """
+    flying = [s for s in samples if not math.isnan(s.flight_time_s)]
+    return {
+        "flight": summarise_visual(flying),
+        "cruise": summarise_visual(
+            [s for s in flying if s.truth_height >= cruise_height_m]
+        ),
+    }

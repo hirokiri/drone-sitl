@@ -17,7 +17,7 @@ the source of truth for scope, architecture, and requirements.
 | Autopilot | PX4 SITL |
 | Simulator | Gazebo Jetty |
 | Middleware | ROS 2 Lyrical |
-| Perf core | Rust (`rclrs`/`r2r`) — perception & estimation nodes |
+| Perf core | Rust (`r2r`) — perception & estimation nodes |
 | Glue / tooling | Python 3.14 — orchestration, injection, analysis, launch |
 | Environment | Podman container (runtime source of truth) + `mise` for dev tools; `scripts/dev.sh` (host) manages it, `Makefile` runs inside it |
 
@@ -33,8 +33,8 @@ the source of truth for scope, architecture, and requirements.
 
 ## Working conventions
 
-- **Build & run through the `Makefile`** (`make build`, `make sim`, `make run`,
-  `make mission`, `make report`, `make arm-check`, `make test`) **inside the dev container** — the Makefile refuses to run on
+- **Build & run through the `Makefile`** (`make build`, `make map`, `make sim`,
+  `make run`, `make mission`, `make report`, `make arm-check`, `make test`) **inside the dev container** — the Makefile refuses to run on
   the host. From the host, use `scripts/dev.sh exec make <target>` (or
   `scripts/dev.sh shell`). Container lifecycle and GUI wiring live in
   `scripts/dev.sh`, not in make. Don't assume host-installed ROS 2 / Gazebo /
@@ -50,6 +50,9 @@ the source of truth for scope, architecture, and requirements.
   credential stores and `~/.claude` are bind-mounted (see `compose.yaml`), and
   `git`, `gh`, `tmux`, `mise`, Node.js (`node`/`npm`/`pnpm`) and the Claude Code CLI
   are installed in the image.
+- **Rust lives in one Cargo workspace** (`ros2_ws/Cargo.toml`, versions locked
+  in `ros2_ws/Cargo.lock`): algorithms go in `perception_common` (no ROS, unit
+  tested with `cargo test`), ROS 2 I/O in the node crates on `r2r`.
 - **Everything crosses node boundaries as ROS 2 topics/services** so it is
   recordable (`ros2 bag`) and introspectable. No hidden side-channels.
 - **Ground-truth from the simulator is for evaluation only** — never feed it

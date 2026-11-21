@@ -1,0 +1,13 @@
+[package]
+name = "visual_matcher"
+description = "Visual map-matching node of Drone SITL: locates the downward camera's frames on the offline-built feature map and publishes the position."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+perception_common.workspace = true
+futures = "0.3"
+r2r = "0.9"

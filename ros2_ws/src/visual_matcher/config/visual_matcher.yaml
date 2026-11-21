@@ -1,0 +1,16 @@
+# Parameters of the visual_matcher node. The feature map (`map`) is given by
+# the launch file: it belongs to the world being flown.
+visual_matcher:
+  ros__parameters:
+    # The camera sits this far below the point PX4 reports the height of
+    # (see drone_sim/models/x500_sitl).
+    camera_below_body_m: 0.22
+    # A fix needs at least this many matches agreeing on one transform.
+    min_inliers: 12
+    # With a recent fix, search the map only this far around it; a frame that
+    # cannot be located there is searched for on the whole map.
+    search_radius_m: 45.0
+    # A fix older than this is no longer a hint for where to search.
+    prior_timeout_s: 2.0
+    # Seed of the RANSAC sampling.
+    seed: 42

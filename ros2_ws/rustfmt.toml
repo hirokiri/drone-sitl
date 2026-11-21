@@ -1,0 +1,4 @@
+# Wide enough for the maths to stay on one line; narrower than the Python
+# side's 88 only where rustfmt's own heuristics break lines.
+max_width = 100
+use_small_heuristics = "Max"

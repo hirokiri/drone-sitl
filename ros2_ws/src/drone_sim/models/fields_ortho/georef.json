@@ -1,0 +1,11 @@
+{
+  "image": "materials/textures/fields_ortho.jpg",
+  "seed": 7,
+  "metres_per_pixel": 0.1,
+  "width_px": 2048,
+  "height_px": 2048,
+  "centre_east_m": 0.0,
+  "centre_north_m": 0.0,
+  "origin_latitude_deg": 47.397971057728974,
+  "origin_longitude_deg": 8.546163739800146
+}

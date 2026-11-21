@@ -44,6 +44,9 @@ Everything below runs **inside the container**:
 ```bash
 # Build the ROS 2 workspace
 make build
+# Build the feature map of the world the visual matcher works from (once,
+# and again whenever the world's orthophoto changes)
+make map
 
 # Launch the simulator only (Gazebo + PX4 SITL + uXRCE-DDS agent) ...
 make sim
@@ -66,8 +69,9 @@ make arm-check
 make stop
 ```
 
-`make sim` starts Gazebo with PX4's default world, spawns the `x500_sitl`
-quadrotor (PX4's `x500` with this project's sensor wiring) and bridges PX4 to
+`make sim` starts Gazebo with the `fields` world (farmland paved with a
+georeferenced orthophoto), spawns the `x500_sitl` quadrotor (PX4's `x500`
+with this project's sensor wiring and a downward camera) and bridges PX4 to
 ROS 2 (`ros2 topic list` shows `/fmu/in/*` and `/fmu/out/*`). Defaults (world,
 model, PX4 parameter overrides) are in
 `ros2_ws/src/drone_bringup/config/sim.yaml`. PX4 flight logs (`.ulg`) are
@@ -90,6 +94,29 @@ reaches PX4 only through it. Every `make mission` is recorded to
 `runs/<timestamp>/flight.csv` (PX4's estimate next to simulator ground truth);
 `make report` writes `report.json` and `report.png` next to it, for the last
 run or for `RUN=runs/<dir>`.
+
+### Visual map-matching
+
+`make run` and `make mission` also start the `visual_matcher` node (Rust),
+provided `make map` has built `maps/fields.fmap`. For every frame of the
+downward camera it looks for the place on the map showing the same ground
+and publishes the vehicle's position as `/visual_matcher/pose` (metres east /
+north of the map origin) and `/visual_matcher/fix` (latitude / longitude). It
+uses PX4's height and attitude but no GNSS, and it is **not yet fused** into
+PX4's estimate: today it is measured, not flown on. Each mission records its
+fixes next to ground truth in `runs/<run>/visual.csv`, and `make report`
+adds the matcher's availability and accuracy and a `visual.png`.
+
+Above 10 m in the `fields` world it locates 98–100 % of the frames, 0.2–0.3 m
+RMSE from the truth; near the ground a frame shows too little of it to be
+located.
+
+To try a single picture against the map without flying:
+
+```bash
+cd ros2_ws && cargo run --release -p map_builder -- \
+    locate ../maps/fields.fmap /path/to/frame.png --height 20
+```
 
 PX4, the uXRCE-DDS agent and `px4_msgs` are built into the image. If
 `make sim` reports that PX4 is missing, your image predates them: rebuild it
@@ -118,7 +145,7 @@ ros2_ws/src/    ROS 2 packages (Rust perception + Python orchestration,
                 Gazebo models and worlds in drone_sim)
 maps/           Offline-built georeferenced feature maps
 runs/           Flight logs and reports of recorded missions (git-ignored)
-tools/          Offline pipelines (e.g. map builder)
+tools/          Offline pipelines (map builder, world orthophoto generator)
 compose.yaml         Podman Compose dev/sim environment
 Containerfile        Dev/sim image (container runtime = source of version truth)
 rust-toolchain.toml  Pinned Rust toolchain (rustup)
@@ -166,8 +193,8 @@ additionally need the NVIDIA Container Toolkit / CDI setup. Changes to
 
 ## Development
 
-- Format / lint: `make fmt` · `make lint`
-- Test: `make test`
+- Format / lint: `make fmt` · `make lint` (ruff, `cargo fmt`, `cargo clippy`)
+- Test: `make test` (`cargo test`, then `colcon test`)
 - Contributor & agent conventions: [`AGENTS.md`](AGENTS.md)
 
 ### Git & SSH inside the container
@@ -208,5 +235,8 @@ system Python belongs to ROS 2 and Rust comes from `rust-toolchain.toml`.
 
 ## Status
 
-Early scaffolding. The specification is drafted; components are implemented
-against the milestones in [`docs/specs/overview.md`](docs/specs/overview.md).
+Milestones M0–M3 of [`docs/specs/overview.md`](docs/specs/overview.md) are
+done: the stack runs, flies a mission, loses GNSS on a schedule, and
+estimates its position from the camera to about 0.2 m. Feeding that estimate
+into EKF2 so the drone keeps flying without GNSS (M4) is next; until then a
+GNSS dropout still ends in PX4's failsafe landing.

@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential cmake ninja-build bc curl wget ca-certificates \
         git gh openssh-client tmux \
         python3-pip python3-venv python-is-python3 \
-        python3-matplotlib \
+        python3-matplotlib python3-numpy python3-opencv \
         libclang-dev pkg-config libssl-dev \
         ros-lyrical-ros-gz \
         ros-lyrical-rmw-cyclonedds-cpp \

@@ -3,9 +3,11 @@
 The launch files of this repo expose the same simulator arguments (world,
 headless, model, airframe). They all take their defaults from here so the
 values live in one config file instead of being repeated as literals in each
-launch file. `scenario` rides along with them: it has no default in sim.yaml
-(no scenario means GNSS stays healthy), but every launch file passes it down
-to the simulator, where the GNSS-loss injector reads it.
+launch file. Two more arguments ride along with them, passed down by every
+launch file without a default in sim.yaml: `scenario` (read by the GNSS-loss
+injector in the simulator; none means GNSS stays healthy) and `map` (the
+feature map the visual matcher locates camera frames in; by default the one
+`make map` builds for the world).
 """
 
 from pathlib import Path
@@ -22,6 +24,15 @@ _DESCRIPTIONS = {
     "airframe": "PX4 airframe (SYS_AUTOSTART) flown on the model.",
 }
 SCENARIO_ARGUMENT = "scenario"
+MAP_ARGUMENT = "map"
+# Where `make map` puts the feature map of a world, relative to the directory
+# the launch is started from (the repo root, for the Makefile).
+MAPS_DIR = Path("maps")
+
+
+def default_map_path(world: str) -> Path:
+    """The feature map `make map` builds for `world` (a file name or path)."""
+    return MAPS_DIR / f"{Path(world).stem}.fmap"
 
 
 def _load() -> tuple[Path, dict]:
@@ -70,9 +81,15 @@ def declare_sim_arguments(scenario_default="") -> list[DeclareLaunchArgument]:
             default_value=scenario_default,
             description="Scenario YAML (mission plan, GNSS-loss schedule, seed).",
         ),
+        DeclareLaunchArgument(
+            MAP_ARGUMENT,
+            default_value="",
+            description="Feature map for the visual matcher "
+            f"(default: {MAPS_DIR}/<world>.fmap under the current directory).",
+        ),
     ]
 
 
 def sim_argument_names() -> list[str]:
     """Names of the simulator launch arguments, for pass-through includes."""
-    return [*_DESCRIPTIONS, SCENARIO_ARGUMENT]
+    return [*_DESCRIPTIONS, SCENARIO_ARGUMENT, MAP_ARGUMENT]

@@ -7,13 +7,15 @@
 # Gazebo world file: one of drone_sim's worlds, one resolvable through
 # GZ_SIM_RESOURCE_PATH (PX4's worlds are on it), or a path. The file stem must
 # equal the <world name="..."> inside it: PX4 attaches to the world by that
-# name.
-world: default.sdf
+# name. `fields` is farmland paved with a georeferenced orthophoto, the world
+# the visual map-matcher has a map of (`make map`).
+world: fields.sdf
 headless: false # true -> run gz server only (no GUI), e.g. for CI
 
 # Gazebo model PX4 spawns and flies: a directory of drone_sim's models, or
 # one of PX4's (Tools/simulation/gz/models). x500_sitl is PX4's x500 with the
-# GNSS tap and the ground-truth publisher this stack relies on.
+# GNSS tap, the downward camera and the ground-truth publisher this stack
+# relies on.
 model: x500_sitl
 # PX4 airframe (SYS_AUTOSTART) flown on that model. 4001 = gz_x500.
 airframe: 4001

@@ -1,0 +1,17 @@
+[package]
+name = "map_builder"
+description = "Offline map builder of Drone SITL: turns a georeferenced orthophoto into the feature map the visual matcher locates camera frames in."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+# Lives outside ros2_ws (it is a tool, not a ROS 2 package) but belongs to
+# its Cargo workspace.
+workspace = "../../ros2_ws"
+
+[dependencies]
+perception_common.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

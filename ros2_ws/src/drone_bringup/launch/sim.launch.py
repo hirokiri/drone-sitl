@@ -17,8 +17,9 @@ These processes are started:
 * the GNSS injector, which carries the simulated GNSS receiver's output to
   PX4 and drops or degrades it as the scenario says (no scenario: GNSS stays
   healthy). The vehicle model's GNSS reaches PX4 only through this node;
-* a ros_gz bridge that brings the simulator's ground-truth pose into ROS 2
-  as /sim/ground_truth/odometry, for evaluation only.
+* a ros_gz bridge that brings into ROS 2 the downward camera
+  (/camera/down/image, /camera/down/camera_info) and the simulator's
+  ground-truth pose (/sim/ground_truth/odometry, for evaluation only).
 
 PX4, the agent and px4_msgs are installed by the Containerfile; PX4_DIR (set
 there) says where. Argument defaults come from config/sim.yaml.
@@ -48,6 +49,9 @@ PX4_INSTANCE = 0
 # publishes its exact world pose on this Gazebo topic, bridged under the same
 # name.
 GROUND_TRUTH_TOPIC = "/sim/ground_truth/odometry"
+# The vehicle's downward camera, bridged under the Gazebo topic names.
+CAMERA_IMAGE_TOPIC = "/camera/down/image"
+CAMERA_INFO_TOPIC = "/camera/down/camera_info"
 # UDP port PX4's uxrce_dds_client connects to (PX4 default, UXRCE_DDS_PRT).
 XRCE_AGENT_PORT = "8888"
 # The Gazebo GUI, as a process launch can stop. `gz sim -g` runs the actual
@@ -201,12 +205,16 @@ def _launch_setup(context):
             ],
             output="screen",
         ),
-        # --- Ground truth -> ROS 2 (evaluation only) ------------------------
+        # --- Camera and ground truth (evaluation only) -> ROS 2 -------------
         Node(
             package="ros_gz_bridge",
             executable="parameter_bridge",
-            name="ground_truth_bridge",
-            arguments=[f"{GROUND_TRUTH_TOPIC}@nav_msgs/msg/Odometry[gz.msgs.Odometry"],
+            name="sim_bridge",
+            arguments=[
+                f"{CAMERA_IMAGE_TOPIC}@sensor_msgs/msg/Image[gz.msgs.Image",
+                f"{CAMERA_INFO_TOPIC}@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
+                f"{GROUND_TRUTH_TOPIC}@nav_msgs/msg/Odometry[gz.msgs.Odometry",
+            ],
             output="log",
         ),
     ]

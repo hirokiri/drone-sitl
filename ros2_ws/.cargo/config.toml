@@ -1,0 +1,5 @@
+# r2r generates Rust bindings for the ROS 2 interface packages it finds on
+# AMENT_PREFIX_PATH. Limit it to the ones visual_matcher uses (and their
+# dependencies); px4_msgs alone is a few hundred messages.
+[env]
+IDL_PACKAGE_FILTER = "builtin_interfaces;std_msgs;geometry_msgs;sensor_msgs;px4_msgs"

@@ -11,6 +11,10 @@
     /sim/ground_truth/odometry for evaluation only. The topics are named
     explicitly: on the plugin's default topic PX4 would pick the pose up as
     an external-vision measurement.
+  * Downward camera. Looks straight down from under the body and publishes
+    /camera/down/image (and camera_info): the picture the visual map-matcher
+    locates in the map. With the vehicle level, the top of the image is the
+    vehicle's nose.
 -->
 <sdf version="1.9" xmlns:experimental="http://sdformat.org/schemas/experimental">
   <model name="x500_sitl">
@@ -28,6 +32,41 @@
         </sensor>
       </experimental:params>
     </include>
+    <link name="camera_link">
+      <!-- Pitched 90 degrees: the sensor's optical axis (+x) points down. -->
+      <pose relative_to="base_link">0 0 -0.22 0 1.5707963 0</pose>
+      <inertial>
+        <mass>0.02</mass>
+        <inertia>
+          <ixx>0.00001</ixx>
+          <iyy>0.00001</iyy>
+          <izz>0.00001</izz>
+        </inertia>
+      </inertial>
+      <sensor name="down_camera" type="camera">
+        <gz_frame_id>camera_link</gz_frame_id>
+        <topic>camera/down/image</topic>
+        <camera>
+          <camera_info_topic>camera/down/camera_info</camera_info_topic>
+          <horizontal_fov>1.5</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>500</far>
+          </clip>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>10</update_rate>
+      </sensor>
+    </link>
+    <joint name="camera_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>camera_link</child>
+    </joint>
     <plugin filename="gz-sim-odometry-publisher-system"
             name="gz::sim::systems::OdometryPublisher">
       <dimensions>3</dimensions>

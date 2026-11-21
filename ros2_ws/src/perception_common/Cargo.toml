@@ -1,0 +1,10 @@
+[package]
+name = "perception_common"
+description = "Perception core of Drone SITL: feature extraction, the feature map, matching and pose solving. No ROS, no I/O beyond the map file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]

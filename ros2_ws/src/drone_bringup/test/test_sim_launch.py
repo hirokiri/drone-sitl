@@ -29,7 +29,7 @@ def test_declares_simulator_arguments_with_config_defaults():
         for arg in ld.entities
         if arg.__class__.__name__ == "DeclareLaunchArgument"
     }
-    assert defaults == {**load_sim_config(), "scenario": ""}
+    assert defaults == {**load_sim_config(), "scenario": "", "map": ""}
     assert {"world", "headless", "model", "airframe"} <= defaults.keys()
 
 

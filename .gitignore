@@ -72,3 +72,6 @@ __pycache__/
 
 # Flight logs and reports of recorded missions (make mission / make report)
 /runs/
+
+# Feature maps built from the worlds' orthophotos (make map)
+/maps/*.fmap
