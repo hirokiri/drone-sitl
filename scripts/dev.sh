@@ -14,13 +14,16 @@
 # desktop, the current user's Xwayland) and the Wayland compositor socket, and
 # hands them to compose.yaml as DISPLAY, XAUTH_FILE and WAYLAND_SOCKET. Values
 # already set in the environment win ($XAUTHORITY counts for XAUTH_FILE).
+# It also checks that this user can open a GPU render node (/dev/dri/renderD*)
+# and passes /dev/dri in only then (GPU_DEVICE); otherwise Gazebo renders in
+# software.
 # Mounts are fixed when the container is created, so after logging into a new
 # graphical session (Xwayland gets a new cookie file each login) run
 # `scripts/dev.sh down && scripts/dev.sh up`.
 #
 # `gui-env` is for front ends that run compose themselves and so never go
 # through `up` (the VS Code dev container calls it as its initializeCommand):
-# it writes the same three values to .env, which compose reads for variable
+# it writes the same values to .env, which compose reads for variable
 # substitution. Variables set in the caller's environment still win over .env.
 #
 # Set COMPOSE to use another compose front end (default: "podman compose").
@@ -72,6 +75,33 @@ detect_gui() {
 	fi
 	export DISPLAY XAUTH_FILE WAYLAND_SOCKET=${WAYLAND_SOCKET:-}
 	echo "dev.sh: GUI: DISPLAY=$DISPLAY XAUTH_FILE=${XAUTH_FILE:-<none>} WAYLAND_SOCKET=${WAYLAND_SOCKET:-<none>}" >&2
+	detect_gpu
+}
+
+# The device mapping for compose.yaml: /dev/dri if this user can open one of
+# its render nodes, else a harmless placeholder (compose cannot leave a list
+# entry out).
+NO_GPU_DEVICE=/dev/null:/dev/drone-sitl-no-gpu
+
+detect_gpu() {
+	local node
+	if [[ -z ${GPU_DEVICE:-} ]]; then
+		GPU_DEVICE=$NO_GPU_DEVICE
+		for node in /dev/dri/renderD*; do
+			if [[ -r $node && -w $node ]]; then
+				GPU_DEVICE=/dev/dri:/dev/dri
+				break
+			fi
+		done
+		if [[ $GPU_DEVICE == "$NO_GPU_DEVICE" ]]; then
+			if [[ -e $node ]]; then
+				echo "dev.sh: GPU: no access to /dev/dri/renderD* (add this user to the 'render' and 'video' groups and log in again); using software rendering." >&2
+			else
+				echo "dev.sh: GPU: no /dev/dri render node; using software rendering." >&2
+			fi
+		fi
+	fi
+	export GPU_DEVICE
 }
 
 # Write the detected GUI settings to .env (git-ignored) for compose front ends
@@ -88,7 +118,8 @@ write_gui_env() {
 	printf '%s\n' "$ENV_MARKER" \
 		"DISPLAY='$DISPLAY'" \
 		"XAUTH_FILE='$XAUTH_FILE'" \
-		"WAYLAND_SOCKET='$WAYLAND_SOCKET'" >"$tmp"
+		"WAYLAND_SOCKET='$WAYLAND_SOCKET'" \
+		"GPU_DEVICE='$GPU_DEVICE'" >"$tmp"
 	mv "$tmp" .env
 }
 

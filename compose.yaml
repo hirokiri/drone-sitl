@@ -28,9 +28,13 @@ services:
     # hardware drivers instead of falling back to software (llvmpipe). Under
     # rootless Podman the container's root maps to the host user, so the host
     # user needs access to /dev/dri/renderD* (usually the `render` or `video`
-    # group). Remove this block on hosts without /dev/dri.
+    # group). GPU_DEVICE is exported by scripts/dev.sh: when the host has no
+    # render node this user can open, it maps /dev/null to an unused path
+    # instead. A /dev/dri that is visible but cannot be opened is worse than
+    # none: Mesa's EGL picks it first and headless rendering fails, whereas
+    # without it Mesa renders in software.
     devices:
-      - /dev/dri:/dev/dri
+      - ${GPU_DEVICE:-/dev/dri:/dev/dri}
     environment:
       - ROS_DISTRO=lyrical
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
@@ -46,7 +50,7 @@ services:
       # ~/.config/gh is mounted read-only; stop gh trying to write there.
       - GH_NO_UPDATE_NOTIFIER=1
     volumes:
-      # Live-mount the repo so edits on the host a>re reflected inside.
+      # Live-mount the repo so edits on the host are reflected inside.
       - .:/workspace/drone-sitl:Z
       # Wayland socket for GUI tools. WAYLAND_SOCKET is exported by scripts/dev.sh
       # (host socket path, or empty). Under rootless Podman the container's
@@ -86,7 +90,7 @@ services:
       - drone-sitl-cargo:/root/.cargo
       - drone-sitl-rustup:/root/.rustup
       - drone-sitl-mise:/root/.local/share/mise
-    working_dir: /drone-sitl
+    working_dir: /workspace/drone-sitl
     # Keep the container alive for `exec`-based interactive workflows.
     command: sleep infinity
     # Run a real init (catatonit) as PID 1 so orphaned processes get reaped.

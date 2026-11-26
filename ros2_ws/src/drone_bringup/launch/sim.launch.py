@@ -156,7 +156,16 @@ def _launch_setup(context):
         # server, so here the launched process is the server itself.
         ExecuteProcess(
             name="gazebo",
-            cmd=["gz", "sim", "-s", "-r", world],
+            # Headless, the cameras render off-screen through EGL, so no X
+            # display is needed at all.
+            cmd=[
+                "gz",
+                "sim",
+                "-s",
+                "-r",
+                *(["--headless-rendering"] if headless else []),
+                world,
+            ],
             output="screen",
         ),
         *(

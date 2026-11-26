@@ -182,13 +182,21 @@ desktop it runs through Xwayland.
   that compose reads. After logging into a new graphical session, use
   "Dev Containers: Rebuild Container".
 - **No display at all:** `ros2 launch drone_bringup sim.launch.py
-  headless:=true` runs the Gazebo server without the GUI.
+  headless:=true` runs the Gazebo server without the GUI. The cameras then
+  render off-screen (EGL), so this also works over SSH with no X server.
 
-`compose.yaml` passes `/dev/dri` into the container for GPU-accelerated
-rendering (Intel/AMD via Mesa). If the host has no `/dev/dri`, remove the
-`devices` block; Gazebo then falls back to software rendering. NVIDIA hosts
-additionally need the NVIDIA Container Toolkit / CDI setup. Changes to
-`compose.yaml` take effect only after the container is recreated (`scripts/dev.sh down
+`scripts/dev.sh up` passes `/dev/dri` into the container for GPU-accelerated
+rendering (Intel/AMD via Mesa) when your user can open a render node
+(`/dev/dri/renderD*`). If it cannot, `up` says so and Gazebo renders in
+software (llvmpipe), which is slow but works. To get the GPU, add the user to
+the groups that own the nodes and log in again:
+
+```sh
+sudo usermod -aG render,video "$USER"
+```
+
+NVIDIA hosts additionally need the NVIDIA Container Toolkit / CDI setup.
+Changes take effect only after the container is recreated (`scripts/dev.sh down
 && scripts/dev.sh up`, or "Rebuild Container" in VS Code).
 
 ## Development

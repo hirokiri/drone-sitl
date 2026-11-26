@@ -28,11 +28,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-dev-tools \
     && rm -rf /var/lib/apt/lists/*
 
-# The repo is bind-mounted at /drone-sitl (see compose.yaml) and may be
+# The repo is bind-mounted at /workspace/drone-sitl (see compose.yaml) and may be
 # owned by a different UID than the container user (e.g. rootful Podman). Tell
 # git it is trusted so the host's identity/config (mounted via compose.yaml)
 # works without "dubious ownership" errors.
-RUN git config --system --add safe.directory /drone-sitl
+RUN git config --system --add safe.directory /workspace/drone-sitl
 
 # Python linter/formatter used by `make fmt` / `make lint`.
 RUN pip install --no-cache-dir --break-system-packages ruff
@@ -134,7 +134,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN curl -fsSL https://mise.run | sh \
     && curl -fsSL https://claude.ai/install.sh | bash
 ENV PATH="/root/.local/bin:${PATH}" \
-    MISE_TRUSTED_CONFIG_PATHS=/drone-sitl
+    MISE_TRUSTED_CONFIG_PATHS=/workspace/drone-sitl
 
 # Source the ROS 2 + px4_msgs underlays and activate mise in every shell.
 #
